@@ -122,10 +122,10 @@
     <textarea id="output" readonly placeholder="ここにコピー用のテキストが生成されます"></textarea>
 
     <script>
-        // 1. 波の状況の選択肢データ
+        // 1. 波の状況の選択肢データ（押しすぎ・戻しすぎを追加）
         const statusOptions = {
-            "上": ["調整", "上昇の途中", "押し目を形成中（調整の下落中）", "押し目買いゾーン到達"],
-            "下": ["調整", "下落の途中", "戻り目を形成中（調整の上昇中）", "戻り売りゾーン到達"]
+            "上": ["調整", "上昇の途中", "押し目を形成中（調整の下落中）", "押し目買いゾーン到達", "押しすぎ"],
+            "下": ["調整", "下落の途中", "戻り目を形成中（調整の上昇中）", "戻り売りゾーン到達", "戻しすぎ"]
         };
 
         // 2. 水平線の選択肢データ
@@ -154,18 +154,21 @@
             updateSelectField(dir, "w1_status", statusOptions);
         }
 
+        // 日足の連動処理
         function updateD1Fields() {
             const dir = document.getElementById("d1_direction").value;
             updateSelectField(dir, "d1_line", lineOptions);
             updateSelectField(dir, "d1_status", statusOptions);
         }
 
+        // 4時間足の連動処理
         function updateH4Fields() {
             const dir = document.getElementById("h4_direction").value;
             updateSelectField(dir, "h4_line", lineOptions);
             updateSelectField(dir, "h4_status", statusOptions);
         }
 
+        // 1時間足の連動処理
         function updateH1Fields() {
             const dir = document.getElementById("h1_direction").value;
             updateSelectField(dir, "h1_line", lineOptions);
@@ -199,7 +202,7 @@ MA：${getVal("h4_ma")}
 
 １時間足
 
-方向：${getVal("h1_direction")}
+方向：${h1_dir = getVal("h1_direction")}
 水平線：${getVal("h1_line")}
 MA：${getVal("h1_ma")}
 今の波の状況：${getVal("h1_status")}
