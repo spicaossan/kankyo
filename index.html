@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FX環境認識テキストジェネレーター</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 20px auto; padding: 10px; background: #f5f5f5; }
+        .block { background: white; padding: 15px; margin-bottom: 15px; border-radius: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        h2 { font-size: 16px; margin-top: 0; color: #333; border-left: 4px solid #007bff; padding-left: 8px; }
+        label { display: block; margin: 10px 0 5px; font-weight: bold; font-size: 14px; }
+        select, input, textarea { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        button { background: #007bff; color: white; border: none; padding: 10px 15px; width: 100%; border-radius: 4px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        button:hover { background: #0056b3; }
+        #output { width: 100%; height: 250px; margin-top: 15px; background: #e9ecef; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+    <h1>環境認識テキスト生成</h1>
+
+    <!-- 週足足ブロック -->
+    <div class="block">
+        <h2>週足</h2>
+        <label>方向</label>
+        <select id="w1_direction" onchange="updateW1Fields()">
+            <option value="上">上</option>
+            <option value="下">下</option>
+        </select>
+
+        <label>水平線（方向と連動）</label>
+        <select id="w1_line"></select>
+
+        <label>MA（移動平均線）</label>
+        <select id="w1_ma">
+            <option value="上向き。買い支え">上向き。買い支え</option>
+            <option value="下向き。売り抑え">下向き。売り抑え</option>
+            <option value="水平">水平</option>
+        </select>
+
+        <label>今の波の状況（方向と連動）</label>
+        <select id="w1_status"></select>
+    </div>
+
+    <!-- 日足ブロック -->
+    <div class="block">
+        <h2>日足</h2>
+        <label>方向</label>
+        <select id="d1_direction" onchange="updateD1Fields()">
+            <option value="上">上</option>
+            <option value="下">下</option>
+        </select>
+
+        <label>水平線（方向と連動）</label>
+        <select id="d1_line"></select>
+
+        <label>MA（移動平均線）</label>
+        <select id="d1_ma">
+            <option value="上向き。買い支え">上向き。買い支え</option>
+            <option value="下向き。売り抑え">下向き。売り抑え</option>
+            <option value="水平">水平</option>
+        </select>
+
+        <label>今の波の状況（方向と連動）</label>
+        <select id="d1_status"></select>
+    </div>
+
+    <!-- 4時間足ブロック -->
+    <div class="block">
+        <h2>４時間足</h2>
+        <label>方向</label>
+        <select id="h4_direction" onchange="updateH4Fields()">
+            <option value="上">上</option>
+            <option value="下">下</option>
+        </select>
+
+        <label>水平線（方向と連動）</label>
+        <select id="h4_line"></select>
+
+        <label>MA（移動平均線）</label>
+        <select id="h4_ma">
+            <option value="上向き。買い支え">上向き。買い支え</option>
+            <option value="下向き。売り抑え">下向き。売り抑え</option>
+            <option value="水平">水平</option>
+        </select>
+
+        <label>今の波の状況（方向と連動）</label>
+        <select id="h4_status"></select>
+    </div>
+
+    <!-- 1時間足ブロック -->
+    <div class="block">
+        <h2>１時間足</h2>
+        <label>方向</label>
+        <select id="h1_direction" onchange="updateH1Fields()">
+            <option value="上">上</option>
+            <option value="下">下</option>
+        </select>
+
+        <label>水平線（方向と連動）</label>
+        <select id="h1_line"></select>
+
+        <label>MA（移動平均線）</label>
+        <select id="h1_ma">
+            <option value="上向き。買い支え">上向き。買い支え</option>
+            <option value="下向き。売り抑え">下向き。売り抑え</option>
+            <option value="水平">水平</option>
+        </select>
+
+        <label>今の波の状況（方向と連動）</label>
+        <select id="h1_status"></select>
+    </div>
+
+    <!-- 考察ブロック -->
+    <div class="block">
+        <h2>チャートから何を感じるのか</h2>
+        <textarea id="insight" rows="3">４hの方向は上。１hは上向きなので、NY時間以降でLのEP待ち。Lするにしても日足の売り抑え勢力には注意。5分足のダウ崩れで決済することを検討。</textarea>
+    </div>
+
+    <button onclick="generateText()">ブログ用テキストを出力</button>
+
+    <textarea id="output" readonly placeholder="ここにコピー用のテキストが生成されます"></textarea>
+
+    <script>
+        // 1. 波の状況の選択肢データ
+        const statusOptions = {
+            "上": ["調整", "上昇の途中", "押し目を形成中（調整の下落中）", "押し目買いゾーン到達"],
+            "下": ["調整", "下落の途中", "戻り目を形成中（調整の上昇中）", "戻り売りゾーン到達"]
+        };
+
+        // 2. 水平線の選択肢データ
+        const lineOptions = {
+            "上": ["買い支え", "押し目買い"],
+            "下": ["売り抑え", "戻り売り"]
+        };
+
+        // 選択肢を自動生成する共通処理
+        function updateSelectField(directionValue, targetSelectId, optionsData) {
+            const targetSelect = document.getElementById(targetSelectId);
+            if (!targetSelect) return;
+            targetSelect.innerHTML = "";
+            optionsData[directionValue].forEach(opt => {
+                let el = document.createElement("option");
+                el.value = opt;
+                el.textContent = opt;
+                targetSelect.appendChild(el);
+            });
+        }
+
+        // 各時間足の連動処理
+        function updateW1Fields() {
+            const dir = document.getElementById("w1_direction").value;
+            updateSelectField(dir, "w1_line", lineOptions);
+            updateSelectField(dir, "w1_status", statusOptions);
+        }
+
+        function updateD1Fields() {
+            const dir = document.getElementById("d1_direction").value;
+            updateSelectField(dir, "d1_line", lineOptions);
+            updateSelectField(dir, "d1_status", statusOptions);
+        }
+
+        function updateH4Fields() {
+            const dir = document.getElementById("h4_direction").value;
+            updateSelectField(dir, "h4_line", lineOptions);
+            updateSelectField(dir, "h4_status", statusOptions);
+        }
+
+        function updateH1Fields() {
+            const dir = document.getElementById("h1_direction").value;
+            updateSelectField(dir, "h1_line", lineOptions);
+            updateSelectField(dir, "h1_status", statusOptions);
+        }
+
+        // ブログ用テキスト生成
+        function generateText() {
+            const getVal = (id) => document.getElementById(id).value;
+
+            const txt = `週足
+
+方向：${getVal("w1_direction")}
+水平線：${getVal("w1_line")}
+MA：${getVal("w1_ma")}
+今の波の状況：${getVal("w1_status")}
+
+日足
+
+方向：${getVal("d1_direction")}
+水平線：${getVal("d1_line")}
+MA：${getVal("d1_ma")}
+今の波の状況：${getVal("d1_status")}
+
+４時間足
+
+方向：${getVal("h4_direction")}
+水平線：${getVal("h4_line")}
+MA：${getVal("h4_ma")}
+今の波の状況：${getVal("h4_status")}
+
+１時間足
+
+方向：${getVal("h1_direction")}
+水平線：${getVal("h1_line")}
+MA：${getVal("h1_ma")}
+今の波の状況：${getVal("h1_status")}
+
+チャートから何を感じるのか：${getVal("insight")}`;
+
+            document.getElementById("output").value = txt;
+            document.getElementById("output").select();
+        }
+
+        // 初回起動時の初期化
+        window.onload = function() {
+            updateW1Fields();
+            updateD1Fields();
+            updateH4Fields();
+            updateH1Fields();
+        }
+    </script>
+</body>
+</html>
